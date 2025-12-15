@@ -1,0 +1,323 @@
+graph TB
+    subgraph "User Types"
+        A[New User] --> B{Select User Type}
+        B -->|Automatic Savings| C[Auto-Savings User]
+        B -->|Manual Tracking| D[Manual Tracking User]
+    end
+
+    subgraph "Onboarding Flow - Auto-Savings"
+        C --> E[Sign Up / Login]
+        E --> F[Complete Profile]
+        F --> G[Link Payment Method]
+        G --> H[Stripe Elements Integration]
+        H --> I[Bank Account via Plaid]
+        H --> J[Credit/Debit Card]
+        I --> K[Verify Bank Account]
+        J --> K
+        K --> L[Setup Daily Subscription]
+        L --> M[Create Stripe Connect Account]
+        M --> N[Dashboard Access]
+    end
+
+    subgraph "Onboarding Flow - Manual Tracking"
+        D --> O[Sign Up / Login]
+        O --> P[Complete Profile]
+        P --> Q[Subscribe $1.99/month]
+        Q --> R[Stripe Subscription]
+        R --> S[Dashboard Access]
+    end
+
+    subgraph "Daily Charge System - Automated Flow"
+        T[AWS EventBridge Scheduler] -->|Daily Trigger| U[Lambda Function]
+        U --> V[Query Active Users]
+        V --> W[Create Stripe Invoice]
+        W --> X{Charge Successful?}
+        X -->|Yes| Y[Update Wallet Balance]
+        X -->|No| Z[Add to Retry Queue]
+        Y --> AA[Update Daily Savings Record]
+        Y --> AB[Increment Streak Counter]
+        Y --> AC[Send Success Notification]
+        Z --> AD[SQS Retry Queue]
+        AD -->|1hr, 4hr, 24hr| AE[Retry Payment]
+        AE --> X
+        AD -->|Max Retries Exceeded| AF[Send Failure Notification]
+        AF --> AG[Pause Subscription]
+    end
+
+    subgraph "Webhook Processing"
+        AH[Stripe Webhook] --> AI[API Gateway]
+        AI --> AJ[Verify Webhook Signature]
+        AJ --> AK{Valid Signature?}
+        AK -->|Yes| AL[Send to SQS Queue]
+        AK -->|No| AM[Reject Request]
+        AL --> AN[Worker Process Event]
+        AN --> AO{Event Type?}
+        AO -->|invoice.payment_succeeded| AP[Update Transaction Success]
+        AO -->|invoice.payment_failed| AQ[Update Transaction Failed]
+        AO -->|customer.subscription.deleted| AR[Handle Subscription Cancellation]
+        AP --> AS[Update Wallet Balance]
+        AP --> AT[Update Streak]
+        AP --> AU[Trigger Push Notification]
+    end
+
+    subgraph "Wallet Management"
+        N --> AV[View Wallet Balance]
+        S --> AW[View Progress Tracker]
+        AV --> AX[Real-time Balance from Stripe Connect]
+        AX --> AY[Sync with PostgreSQL Ledger]
+        AY --> AZ[Display in App]
+        AV --> BA[Transaction History]
+        BA --> BB[Filter by Date/Type]
+        BB --> BC[Daily Deposits]
+        BB --> BD[Withdrawals]
+        BB --> BE[Fees]
+    end
+
+    subgraph "Withdrawal Flow"
+        AV --> BF[Request Withdrawal]
+        BF --> BG{Calculate Fee}
+        BG -->|365+ days held| BH[0% Fee]
+        BG -->|<365 days| BI[5% Early Withdrawal Fee]
+        BG -->|Flexible| BJ[10% Flexible Fee]
+        BH --> BK[Display Fee Breakdown]
+        BI --> BK
+        BJ --> BK
+        BK --> BL[Confirm Withdrawal]
+        BL --> BM[Verify Bank Account]
+        BM --> BN{Bank Verified?}
+        BN -->|No| BO[Plaid Bank Verification]
+        BO --> BP[Link Bank Account]
+        BP --> BQ[Save Bank Details]
+        BN -->|Yes| BR[Initiate Payout]
+        BQ --> BR
+        BR --> BS{Select Gateway}
+        BS -->|US/EU| BT[Stripe Payout]
+        BS -->|Africa| BU[Flutterwave Transfer]
+        BS -->|Nigeria/Ghana| BV[Paystack Transfer]
+        BT --> BW[Update Status: Processing]
+        BU --> BW
+        BV --> BW
+        BW --> BX[3-5 Business Days]
+        BX --> BY[Payout Completed Webhook]
+        BY --> BZ[Update Status: Completed]
+        BZ --> CA[Deduct from Wallet]
+        CA --> CB[Send Completion Email]
+        CB --> CC[Update Transaction History]
+    end
+
+    subgraph "Streak & Gamification"
+        AB --> CD[Check Milestone]
+        CD --> CE{Milestone Reached?}
+        CE -->|7 Days| CF[Unlock 7-Day Badge]
+        CE -->|30 Days| CG[Unlock 30-Day Badge]
+        CE -->|100 Days| CH[Unlock 100-Day Badge]
+        CE -->|365 Days| CI[Unlock Year Badge]
+        CF --> CJ[Send Celebration Notification]
+        CG --> CJ
+        CH --> CJ
+        CI --> CJ
+        CJ --> CK[Update User Profile]
+        CK --> CL[Display in Dashboard]
+    end
+
+    subgraph "Manual Tracking User Flow"
+        S --> CM[Log Manual Savings]
+        CM --> CN[Enter Amount Saved]
+        CN --> CO[Select Date]
+        CO --> CP[Add to Database]
+        CP --> CQ[Update Progress Bar]
+        CQ --> CR[Calculate Streak]
+        CR --> CS[Send Reminder Notification]
+        CS --> CT[View Analytics]
+        CT --> CU[Weekly Summary]
+        CT --> CV[Goal Projection]
+    end
+
+    subgraph "Admin Dashboard"
+        CW[Admin Login] --> CX[Admin Panel Access]
+        CX --> CY[User Management]
+        CX --> CZ[Transaction Monitoring]
+        CX --> DA[Financial Reporting]
+        CX --> DB[System Controls]
+        
+        CY --> DC[View All Users]
+        DC --> DD[Search/Filter Users]
+        DD --> DE[User Details]
+        DE --> DF[Account Status]
+        DE --> DG[Transaction History]
+        DE --> DH[Suspend/Activate Account]
+        
+        CZ --> DI[Real-time Transaction Feed]
+        DI --> DJ[Daily Charge Status]
+        DJ --> DK[Success Rate Dashboard]
+        DJ --> DL[Failed Payments Queue]
+        DL --> DM[Manual Retry Option]
+        DM --> DN[Trigger Retry]
+        
+        CZ --> DO[Withdrawal Requests]
+        DO --> DP[Pending Approvals]
+        DP --> DQ[Approve/Reject]
+        DQ --> DR[Update Status]
+        
+        DA --> DS[Total Funds Under Management]
+        DA --> DT[Revenue Breakdown]
+        DT --> DU[Withdrawal Fees]
+        DT --> DV[Subscription Revenue]
+        DA --> DW[User Metrics]
+        DW --> DX[Active Users]
+        DW --> DY[Churn Rate]
+        DW --> DZ[Average Streak Length]
+        
+        DB --> EA[Fee Configuration]
+        DB --> EB[Payment Gateway Health]
+        DB --> EC[System Alerts]
+    end
+
+    subgraph "Push Notification System"
+        ED[Firebase Cloud Messaging] --> EE{Notification Type}
+        EE -->|Daily Charge| EF[Charge Success/Failure]
+        EE -->|Streak| EG[Milestone Celebration]
+        EE -->|Weekly| EH[Savings Summary]
+        EE -->|Reminder| EI[Missed Savings Alert]
+        EE -->|Goal| EJ[Approaching 365 Days]
+        EF --> EK[Send to User Device]
+        EG --> EK
+        EH --> EK
+        EI --> EK
+        EJ --> EK
+        EK --> EL[User Preferences Check]
+        EL --> EM[Deliver Notification]
+    end
+
+    subgraph "Backend Services Architecture"
+        EN[API Gateway] --> EO[Load Balancer]
+        EO --> EP[Node.js API Servers]
+        EP --> EQ{Service Router}
+        
+        EQ --> ER[User Service]
+        EQ --> ES[Wallet Service]
+        EQ --> ET[Savings Service]
+        EQ --> EU[Transaction Service]
+        EQ --> EV[Withdrawal Service]
+        EQ --> EW[Notification Service]
+        
+        ER --> EX[PostgreSQL - Users Table]
+        ES --> EY[PostgreSQL - Wallets Table]
+        ET --> EZ[PostgreSQL - Daily Savings Table]
+        EU --> FA[PostgreSQL - Transactions Table]
+        EV --> FB[PostgreSQL - Withdrawals Table]
+        
+        EP --> FC[Redis Cache]
+        FC --> FD[Session Management]
+        FC --> FE[Balance Cache]
+        FC --> FF[Idempotency Keys]
+    end
+
+    subgraph "Payment Gateway Integration"
+        ET --> FG{User Location}
+        FG -->|US/EU/Global| FH[Stripe API]
+        FG -->|Pan-Africa| FI[Flutterwave API]
+        FG -->|Nigeria/Ghana/SA| FJ[Paystack API]
+        
+        FH --> FK[Create Subscription]
+        FH --> FL[Process Charges]
+        FH --> FM[Handle Refunds]
+        FH --> FN[Stripe Connect Account]
+        FN --> FO[Hold Funds]
+        FN --> FP[Process Payouts]
+        
+        FI --> FQ[Daily Charge Plans]
+        FI --> FR[Transfer to Balance]
+        FI --> FS[Withdraw to Bank]
+        
+        FJ --> FT[Subscription Plans]
+        FJ --> FU[Subaccount Settlement]
+        FJ --> FV[Transfer to User Bank]
+    end
+
+    subgraph "Security & Compliance"
+        FW[App Request] --> FX[TLS 1.3 Encryption]
+        FX --> FY[JWT Token Verification]
+        FY --> FZ{Token Valid?}
+        FZ -->|Yes| GA[Process Request]
+        FZ -->|No| GB[Reject - 401]
+        
+        GA --> GC[Rate Limiting Check]
+        GC --> GD{Within Limits?}
+        GD -->|Yes| GE[Execute Business Logic]
+        GD -->|No| GF[Reject - 429]
+        
+        GE --> GG[Audit Log Entry]
+        GG --> GH[Append-only Log Table]
+        GH --> GI[Record: User, Action, Timestamp, IP]
+        
+        GE --> GJ[Data Encryption]
+        GJ --> GK[AES-256 for Sensitive Data]
+        GK --> GL[Store in Database]
+    end
+
+    subgraph "App Store Deployment"
+        GM[Code Complete] --> GN[Testing Phase]
+        GN --> GO[Security Audit]
+        GO --> GP[Fix Issues]
+        GP --> GQ{Ready for Release?}
+        GQ -->|Yes| GR[Build Production Apps]
+        GQ -->|No| GO
+        
+        GR --> GS[iOS Build]
+        GR --> GT[Android Build]
+        GR --> GU[Web Build]
+        
+        GS --> GV[Apple Developer Account]
+        GV --> GW[App Store Connect]
+        GW --> GX[Submit for Review]
+        GX --> GY[Financial App Review]
+        GY --> GZ{Approved?}
+        GZ -->|Yes| HA[Publish to App Store]
+        GZ -->|No| HB[Address Feedback]
+        HB --> GX
+        
+        GT --> HC[Google Play Console]
+        HC --> HD[Financial Features Declaration]
+        HD --> HE[Submit for Review]
+        HE --> HF{Approved?}
+        HF -->|Yes| HG[Publish to Play Store]
+        HF -->|No| HI[Address Feedback]
+        HI --> HE
+        
+        GU --> HJ[AWS S3 + CloudFront]
+        HJ --> HK[Deploy Web App]
+        HK --> HL[Configure DNS]
+        HL --> HM[Live Web Application]
+    end
+
+    subgraph "Monitoring & Maintenance"
+        HN[CloudWatch Monitoring] --> HO[Track Metrics]
+        HO --> HP[API Response Times]
+        HO --> HQ[Database Performance]
+        HO --> HR[Payment Success Rate]
+        HO --> HS[Error Rates]
+        
+        HP --> HT{Alert Threshold?}
+        HQ --> HT
+        HR --> HT
+        HS --> HT
+        
+        HT -->|Exceeded| HU[Send Alert to Admin]
+        HU --> HV[Email + SMS Notification]
+        HV --> HW[Investigate Issue]
+        HW --> HX[Apply Fix]
+        HX --> HY[Deploy Patch]
+        
+        HT -->|Normal| HZ[Continue Monitoring]
+    end
+
+    style A fill:#e1f5ff
+    style C fill:#c8e6c9
+    style D fill:#fff9c4
+    style N fill:#b2dfdb
+    style S fill:#ffe0b2
+    style CW fill:#f8bbd0
+    style HA fill:#c5cae9
+    style HG fill:#c5cae9
+    style HM fill:#c5cae9
